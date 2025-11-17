@@ -29,6 +29,7 @@ protocol BaseChatTableViewCellDelegate: AnyObject {
 
 // Common elements
 public let chatMessageCellPreviewCornerRadius = 4.0
+public let chatMessageCellAvatarHeight = 30.0
 
 // Message cell
 public let chatMessageCellIdentifier = "chatMessageCellIdentifier"
@@ -259,8 +260,7 @@ class BaseChatTableViewCell: UITableViewCell, AudioPlayerViewDelegate, Reactions
         if let parent = message.parent, message.willShowParentMessageInThread(thread) {
             self.showQuotePart()
 
-            let quoteString = parent.parsedMarkdownForChat()?.string ?? ""
-            self.quotedMessageView?.messageLabel.text = quoteString
+            self.quotedMessageView?.messageLabel.attributedText = parent.messageForLastMessagePreview()
             self.quotedMessageView?.actorLabel.attributedText = parent.actor.attributedDisplayName
             self.quotedMessageView?.highlighted = parent.isMessage(from: account.userId)
             self.quotedMessageView?.avatarImageView.setActorAvatar(forMessage: parent, withAccount: account)
@@ -279,7 +279,7 @@ class BaseChatTableViewCell: UITableViewCell, AudioPlayerViewDelegate, Reactions
         self.bubbleViewRightConstraintEqual.isActive = isOwnMessage
         self.bubbleViewRightConstraintLessThan.isActive = !isOwnMessage
 
-        var backgroundColor: UIColor? = .secondarySystemGroupedBackground
+        var backgroundColor: UIColor? = .secondarySystemBackground
 
         if isOwnMessage {
             backgroundColor = BaseChatTableViewCell.bubbleColorCache.object(forKey: account.accountId as NSString)

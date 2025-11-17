@@ -165,7 +165,12 @@ import SwiftUI
             self?.tableView?.slk_scrollToBottom(animated: true)
         })
 
-        button.backgroundColor = .secondarySystemGroupedBackground
+        if #available(iOS 26.0, *) {
+            button.configuration = .glass()
+        } else {
+            button.backgroundColor = .secondarySystemBackground
+        }
+
         button.tintColor = .systemBlue
         button.layer.cornerRadius = 8
         button.clipsToBounds = true
@@ -181,7 +186,12 @@ import SwiftUI
     private lazy var voiceRecordingLockButton: UIButton = {
         let button = UIButton(frame: .init(x: 0, y: 0, width: 44, height: 44))
 
-        button.backgroundColor = .secondarySystemGroupedBackground
+        if #available(iOS 26.0, *) {
+            button.configuration = .glass()
+        } else {
+            button.backgroundColor = .secondarySystemBackground
+        }
+        
         button.tintColor = .systemBlue
         button.layer.cornerRadius = button.frame.size.height / 2
         button.clipsToBounds = true
@@ -279,7 +289,7 @@ import SwiftUI
         self.tableView?.register(UINib(nibName: "BaseChatTableViewCell", bundle: nil), forCellReuseIdentifier: pollMessageCellIdentifier)
         self.tableView?.register(UINib(nibName: "BaseChatTableViewCell", bundle: nil), forCellReuseIdentifier: pollGroupedMessageCellIdentifier)
 
-        self.tableView?.register(SystemMessageTableViewCell.self, forCellReuseIdentifier: SystemMessageCellIdentifier)
+        self.tableView?.register(SystemMessageTableViewCell.self, forCellReuseIdentifier: SystemMessageTableViewCell.identifier)
         self.tableView?.register(MessageSeparatorTableViewCell.self, forCellReuseIdentifier: MessageSeparatorTableViewCell.identifier)
 
         let newMessagesButtonText = NSLocalizedString("↓ New messages", comment: "")
@@ -1923,6 +1933,11 @@ import SwiftUI
     func transcribeVoiceMessage(with fileStatus: NCChatFileStatus) {
         guard let fileLocalPath = fileStatus.fileLocalPath else { return }
 
+        // Hiding the keyboard due to a UIKit issue where the reported keyboard height
+        // may be incorrect after dismissing a modal/context menu on iOS 26.
+        // TODO: Recheck if this behavior is fixed on iOS 26+.
+        self.textView.resignFirstResponder()
+
         DispatchQueue.main.async {
             let audioFileURL = URL(fileURLWithPath: fileLocalPath)
             let viewController = VoiceMessageTranscribeViewController(audiofileUrl: audioFileURL)
@@ -2773,6 +2788,11 @@ import SwiftUI
         // Actuate `Peek` feedback (weak boom)
         AudioServicesPlaySystemSound(1519)
 
+        // Hiding the keyboard due to a UIKit issue where the reported keyboard height
+        // may be incorrect after dismissing a modal/context menu on iOS 26.
+        // TODO: Recheck if this behavior is fixed on iOS 26+.
+        self.textView.resignFirstResponder()
+
         let reactionsVC = ReactionsSummaryView(style: .insetGrouped)
         reactionsVC.room = self.room
         self.presentWithNavigation(reactionsVC, animated: true)
@@ -2921,7 +2941,7 @@ import SwiftUI
         }
 
         if message.isSystemMessage,
-           let cell = self.tableView?.dequeueReusableCell(withIdentifier: SystemMessageCellIdentifier) as? SystemMessageTableViewCell {
+           let cell = self.tableView?.dequeueReusableCell(withIdentifier: SystemMessageTableViewCell.identifier) as? SystemMessageTableViewCell {
 
             cell.delegate = self
             cell.setup(for: message)
@@ -3017,7 +3037,7 @@ import SwiftUI
     func getCellHeight(for message: NCChatMessage) -> CGFloat {
         guard let tableView = self.tableView else { return chatMessageCellMinimumHeight }
 
-        var width = tableView.frame.width - kChatCellAvatarHeight
+        var width = tableView.frame.width - chatMessageCellAvatarHeight
         width -= tableView.safeAreaInsets.left + tableView.safeAreaInsets.right
 
         return self.getCellHeight(for: message, with: width)
@@ -3227,6 +3247,11 @@ import SwiftUI
             self.contextMenuMessageView?.layer.cornerRadius = 10
             self.contextMenuMessageView?.layer.mask = nil
         }
+
+        // Hiding the keyboard due to a UIKit issue where the reported keyboard height
+        // may be incorrect after dismissing a modal/context menu on iOS 26.
+        // TODO: Recheck if this behavior is fixed on iOS 26+.
+        self.textView.resignFirstResponder()
     }
 
     public override func tableView(_ tableView: UITableView, willEndContextMenuInteraction configuration: UIContextMenuConfiguration, animator: UIContextMenuInteractionAnimating?) {
@@ -3264,7 +3289,7 @@ import SwiftUI
         let maxPreviewHeight = self.view.bounds.size.height * 0.4
 
         // TODO: Take padding into account
-        let maxTextWidth = maxPreviewWidth - kChatCellAvatarHeight
+        let maxTextWidth = maxPreviewWidth - chatMessageCellAvatarHeight
 
         // We need to get the height of the original cell to center the preview correctly (as the preview is always non-grouped)
         let heightOfOriginalCell = self.getCellHeight(for: message, with: maxTextWidth)
@@ -3301,7 +3326,7 @@ import SwiftUI
             previewMessageView.layer.mask = maskLayer
         }
 
-        previewMessageView.backgroundColor = .systemGroupedBackground
+        previewMessageView.backgroundColor = .systemBackground
         self.contextMenuMessageView = previewMessageView
 
         // Restore grouped-status
@@ -3604,6 +3629,11 @@ import SwiftUI
             let mediaViewController = NCMediaViewerViewController(initialMessage: message, room: self.room)
             let navController = CustomPresentableNavigationController(rootViewController: mediaViewController)
 
+            // Hiding the keyboard due to a UIKit issue where the reported keyboard height
+            // may be incorrect after dismissing a modal/context menu on iOS 26.
+            // TODO: Recheck if this behavior is fixed on iOS 26+.
+            self.textView.resignFirstResponder()
+
             self.present(navController, interactiveDismissalType: .standard)
 
             return
@@ -3617,6 +3647,11 @@ import SwiftUI
             if !fileExtension.isEmpty, !VLCKitVideoViewController.supportedFileExtensions.contains(fileExtension) {
                 let mediaViewController = NCMediaViewerViewController(initialMessage: message, room: self.room)
                 let navController = CustomPresentableNavigationController(rootViewController: mediaViewController)
+
+                // Hiding the keyboard due to a UIKit issue where the reported keyboard height
+                // may be incorrect after dismissing a modal/context menu on iOS 26.
+                // TODO: Recheck if this behavior is fixed on iOS 26+.
+                self.textView.resignFirstResponder()
 
                 self.present(navController, interactiveDismissalType: .standard)
                 return
@@ -3718,6 +3753,11 @@ import SwiftUI
     // MARK: - LocationMessageTableViewCell
 
     public func cellWants(toOpenLocation geoLocationRichObject: GeoLocationRichObject) {
+        // Hiding the keyboard due to a UIKit issue where the reported keyboard height
+        // may be incorrect after dismissing a modal/context menu on iOS 26.
+        // TODO: Recheck if this behavior is fixed on iOS 26+.
+        self.textView.resignFirstResponder()
+
         self.presentWithNavigation(MapViewController(geoLocationRichObject: geoLocationRichObject), animated: true)
     }
 
@@ -3729,6 +3769,11 @@ import SwiftUI
 
         guard let pollId = Int(poll.parameterId) else { return }
 
+        // Hiding the keyboard due to a UIKit issue where the reported keyboard height
+        // may be incorrect after dismissing a modal/context menu on iOS 26.
+        // TODO: Recheck if this behavior is fixed on iOS 26+.
+        self.textView.resignFirstResponder()
+
         NCAPIController.sharedInstance().getPollWithId(pollId, inRoom: self.room.token, for: self.account) { poll, error, _ in
             if error == nil, let poll {
                 pollVC.updatePoll(poll: poll)
@@ -3738,12 +3783,17 @@ import SwiftUI
 
     // MARK: - Thread messages
     public func cellWants(toShowThread message: NCChatMessage) {
+        // Hiding the keyboard due to a UIKit issue where the reported keyboard height
+        // may be incorrect after dismissing a modal/context menu on iOS 26.
+        // TODO: Recheck if this behavior is fixed on iOS 26+.
+        self.textView.resignFirstResponder()
+
         self.didPressShowThread(for: message)
     }
 
     // MARK: - SystemMessageTableViewCellDelegate
 
-    public func cellWantsToCollapseMessages(with message: NCChatMessage!) {
+    public func cellWantsToCollapseMessages(with message: NCChatMessage) {
         DispatchQueue.main.async {
             guard let messageIds = message.collapsedMessages.value(forKey: "self") as? [NSNumber] else { return }
 

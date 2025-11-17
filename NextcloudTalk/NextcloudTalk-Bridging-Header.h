@@ -51,7 +51,6 @@
 #import "NCChatTitleView.h"
 #import "NCMessageParameter.h"
 #import "ReplyMessageView.h"
-#import "SystemMessageTableViewCell.h"
 
 #import "JDStatusBarNotificationPresenter.h"
 #import "UIResponder+SLKAdditions.h"
@@ -64,7 +63,6 @@
 #import "ShareLocationViewController.h"
 #import "VoiceMessageTranscribeViewController.h"
 #import "AppDelegate.h"
-#import "AutoCompletionTableViewCell.h"
 #import "NCKeyChainController.h"
 #import "NCIntentController.h"
 #import "CCCertificate.h"
